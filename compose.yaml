@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: commerce
+      POSTGRES_USER: commerce_migrator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a local migration password}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - commerce_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commerce_migrator -d commerce"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  migrate:
+    image: flyway/flyway:11
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLYWAY_URL: jdbc:postgresql://postgres:5432/commerce
+      FLYWAY_USER: commerce_migrator
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?set a local migration password}
+    volumes:
+      - ./services/commerce/src/main/resources/db/migration:/flyway/sql:ro
+    command: ["migrate"]
+volumes:
+  commerce_data:

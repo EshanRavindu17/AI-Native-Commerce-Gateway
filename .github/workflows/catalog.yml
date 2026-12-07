@@ -1,0 +1,27 @@
+name: Catalog database
+on: [push, pull_request]
+jobs:
+  migration-and-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Migrate disposable database and verify reader isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          trap 'docker compose down -v' EXIT
+          docker compose run --rm migrate
+          docker compose run --rm migrate validate
+          docker compose exec -T postgres psql -X -U commerce_migrator -d commerce < services/commerce/src/test/sql/catalog_isolation.sql
+          export CATALOG_DATABASE_PASSWORD="$(openssl rand -hex 32)"
+          echo "CREATE ROLE http_reader LOGIN PASSWORD '$CATALOG_DATABASE_PASSWORD' IN ROLE commerce_catalog_reader" | docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U commerce_migrator -d commerce
+          docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U commerce_migrator -d commerce < services/commerce/src/test/sql/catalog_http_fixture.sql
+          export CATALOG_DATABASE_USER=http_reader CATALOG_DATABASE_URL=jdbc:postgresql://localhost:55432/commerce
+          export CATALOG_ISSUER=https://issuer.invalid CATALOG_AUDIENCE=catalog
+          mvn -B -f services/commerce/pom.xml -Dtest=CatalogSearchTest,CatalogHttpIT verify

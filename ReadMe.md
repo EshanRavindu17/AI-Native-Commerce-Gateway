@@ -7,6 +7,7 @@ A merchant gateway for conversational product discovery and explicitly approved 
 | [System design](docs/architecture.md) | Product, deployment, trust boundaries, domain, checkout correctness, threats and scaling |
 | [Contracts and discovery slice](docs/contracts.md) | Caller permissions, REST DTOs, tool schema, implementation sequence and acceptance tests |
 | [45-day delivery plan](docs/roadmap.md) | Priorities, milestones, release gates and demo |
+| [Day 12 discovery](docs/discovery-pilot.md) | Run browser sign-in, conversational discovery and the full-stack acceptance suite |
 | [Architecture decisions](docs/decisions.md) | Decisions, alternatives, benefits and costs |
 
 ## Running the catalog foundation
@@ -33,6 +34,34 @@ Send a JSON body to `POST /v1/products/search`, for example:
 {"query":"keyboard","currency":"LKR","category":"keyboard","maxPriceMinor":2000000,"priceComparator":"lt","preferredAttributes":["tactile"]}
 ```
 
-The service checks live membership, sets the merchant context and searches in one read-only transaction. Spring JDBC binds all search inputs and keeps these calls on the same connection. The response contains up to twelve published, available variants, ordered by attribute matches, price and variant ID. This increment returns a bounded candidate list. Pagination and recommendation evidence are planned extensions.
+The service checks live membership, sets the merchant context and searches in one read-only transaction. Spring JDBC binds all search inputs and keeps these calls on the same connection. The response contains up to twelve published, available variants with unexpired source data, ordered by attribute matches, price and variant ID. Each candidate carries evidence entries with an ID, attribute name and source value. Resolve evidence against the candidate in the current response because a later import can change its value.
 
 Run `mvn -f services/commerce/pom.xml verify` for unit tests and packaging. The catalog CI workflow also runs HTTP integration tests with real PostgreSQL and a test JWT decoder. Merchant data rights, refresh cadence and live identity-provider configuration remain pilot dependencies.
+
+## Importing a merchant snapshot
+
+Apply migrations through V3. The offline Java command accepts a complete JSON snapshot for one existing tenant. Give the trusted operator a separate login inheriting `commerce_catalog_importer`. That role can refresh every merchant. Keep it restricted to platform operations. Set `CATALOG_DATABASE_URL`, `CATALOG_IMPORT_USER` and `CATALOG_IMPORT_PASSWORD` in the operator environment.
+
+The merchant export must include the snapshot observation time in UTC, stable product and variant UUIDs, an LKR price in minor units, physical on-hand quantity including reserved units, an HTTPS listing URL and a string-valued attributes object. The following abbreviated catalog is synthetic and illustrates the file format.
+
+```json
+{
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "snapshotAt": "2026-12-07T00:00:00Z",
+  "variants": [{
+    "productId": "00000000-0000-0000-0000-000000000010",
+    "variantId": "00000000-0000-0000-0000-000000000011",
+    "sku": "KEY-01", "title": "Fixture keyboard", "category": "keyboard",
+    "merchantUrl": "https://example.invalid/key-01", "priceMinor": 1950000,
+    "currency": "LKR", "onHand": 3, "attributes": {"switch": "tactile"}
+  }]
+}
+```
+
+After packaging, run the command below from the repository root in PowerShell. Supply the authorized tenant, the merchant-agreed freshness window in hours and the export path.
+
+```powershell
+java '-Dloader.main=commerce.importer.CatalogImport' -cp services/commerce/target/commerce-0.1.0-SNAPSHOT.jar org.springframework.boot.loader.launch.PropertiesLauncher $tenantId $freshnessHours $exportPath
+```
+
+The importer rejects an invalid file as a whole. A successful transaction publishes the new snapshot and withdraws omitted offers. Exact file retries with the same deadline are idempotent. A conflicting snapshot at the same timestamp or an older snapshot is rejected. The inventory update preserves reservations and rolls back if the export reports fewer units than already reserved. The database tracks the source time, import time, deadline and file digest. Existing rows without a freshness deadline become eligible for search after their first valid import.

@@ -38,6 +38,8 @@ class CatalogHttpIT {
         mvc.perform(post("/v1/products/search").header("Authorization","Bearer member")
                 .contentType("application/json").content(REQUEST.replace("\"lt\"","\"lte\"")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.candidates.length()").value(1))
-                .andExpect(jsonPath("$.candidates[0].title").value("Fixture keyboard A"));
+                .andExpect(jsonPath("$.candidates[0].title").value("Fixture keyboard A"))
+                .andExpect(jsonPath("$.candidates[0].evidence[0].id").value("00000000-0000-0000-0000-000000000001/switch"))
+                .andExpect(jsonPath("$.candidates[0].evidence[0].value").value("tactile"));
     }
 }

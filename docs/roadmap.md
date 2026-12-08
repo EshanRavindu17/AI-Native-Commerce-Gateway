@@ -2,6 +2,8 @@
 
 Assume one engineer, 45 focused development days, a merchant export and OIDC/provider access by day 5. Day 12 is the target for a real end-to-end discovery session. If catalog access slips, exercise the pipeline with labeled fixtures and keep the live pilot gate open.
 
+**Day 12 status, 7 December 2026.** The implemented discovery flow passed seven Java tests, PostgreSQL isolation checks, the production web build, TypeScript checks and a Chrome journey through a loopback OIDC issuer and Responses fixture. The browser verified all three eligible fixture cards and the strict budget boundary. The live OpenAI smoke did not return recommendations. A separate model-access check returned HTTP 401. Merchant sign-off, an authorized export and freshness agreement, pilot identity configuration and a successful live query remain open. [Pilot runbook](discovery-pilot.md)
+
 | Days | Priority | Deliverable and exit test |
 |---|---|---|
 | 1–3 | Must Have | Review contracts with merchant, record data rights, refresh cadence and fulfillment assumptions. Bootstrap monorepo, Compose, CI, Flyway and structured trace IDs |

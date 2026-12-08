@@ -10,6 +10,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
       - name: Migrate disposable database and verify reader isolation
         shell: bash
         run: |
@@ -24,4 +29,13 @@ jobs:
           docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U commerce_migrator -d commerce < services/commerce/src/test/sql/catalog_http_fixture.sql
           export CATALOG_DATABASE_USER=http_reader CATALOG_DATABASE_URL=jdbc:postgresql://localhost:55432/commerce
           export CATALOG_ISSUER=https://issuer.invalid CATALOG_AUDIENCE=catalog
-          mvn -B -f services/commerce/pom.xml -Dtest=CatalogSearchTest,CatalogHttpIT verify
+          export CATALOG_IMPORT_USER=fixture_importer CATALOG_IMPORT_PASSWORD="$(openssl rand -hex 32)"
+          echo "CREATE ROLE fixture_importer LOGIN PASSWORD '$CATALOG_IMPORT_PASSWORD' IN ROLE commerce_catalog_importer" | docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U commerce_migrator -d commerce
+          docker compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U commerce_migrator -d commerce < services/commerce/src/test/sql/discovery_fixture.sql
+          mvn -B -f services/commerce/pom.xml '-Dtest=*Test,*IT' verify
+          cd apps/web
+          npm ci
+          npm run build -- --webpack
+          npm run typecheck
+          npx playwright install --with-deps chromium
+          npm test

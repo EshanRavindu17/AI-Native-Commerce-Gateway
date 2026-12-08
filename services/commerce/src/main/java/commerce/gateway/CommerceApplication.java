@@ -20,7 +20,7 @@ public class CommerceApplication {
         return http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable()) // API accepts bearer credentials only.
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/v1/products/search").hasAuthority("SCOPE_catalog.read")
+                        .requestMatchers(HttpMethod.POST, "/v1/products/search", "/v1/discovery").hasAuthority("SCOPE_catalog.read")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

@@ -10,8 +10,8 @@ Spring routes below use the prefix `/v1`. The same-origin Next.js BFF holds the 
 | POST /products/search, catalog reader or scoped agent | SearchConstraints below and optional opaque cursor bound to tenant and filters | 200 candidate cards and next cursor |
 | GET /variants/{id}/availability, catalog reader | Variant ID | 200 availability enum and observation time |
 | POST /discovery, tenant shopper | DiscoveryRequest below | 200 DiscoveryResult |
-| POST /carts, shopper or cart-scoped agent | Empty body | 201 cart ID, version, items |
-| PUT /carts/{id}/items/{variantId}, cart owner or authorized delegate | Absolute positive quantity and If-Match cart version. DELETE removes line | 200 updated cart and ETag, 412 on stale version |
+| POST /carts, shopper with cart.write | Empty body. Opens the single cart for the verified merchant and shopper | 200 cart ID, version, items and ETag |
+| PUT /carts/{id}/items/{variantId}, cart owner with cart.write | Absolute positive quantity and If-Match cart version. DELETE removes line | 200 updated cart and ETag, 412 on stale version |
 | POST /checkout-quotes, owner or quote-scoped agent | Cart ID/version, authorized delivery address reference and fulfillment method | 201 quote ID, item snapshots, component totals, currency, expiry, approval requirement and digest |
 | POST /checkout-quotes/{id}/approvals, owning human session | Displayed digest and explicit approve/decline decision, CSRF proof | 201 decision ID, status and expiry |
 | POST /orders, owner or purchase-scoped delegate | Quote ID, approval ID and Idempotency-Key header | 201 order ID, state, total and Location. Exact replay returns stored response |
@@ -21,7 +21,7 @@ Spring routes below use the prefix `/v1`. The same-origin Next.js BFF holds the 
 | DELETE /agent-mandates/{id}, grantor | Mandate ID | 204 revoked, effective on next sensitive operation |
 | POST /agent-authorizations/evaluate, authenticated agent | Requested action and resource reference | 200 allow, deny or approval-required with reason code. Action independently repeats checks |
 
-Require an idempotency key for cart creation, quote, approval, order, mandate creation and future payment, reservation and refund commands. Apply the scope/digest rules in the system design. Reject unknown write fields. Spring Validation checks shape, then the application validates ownership and domain rules. Return problem details with HTTP status, stable code and trace ID. Use 400 for malformed input, 401 for invalid identity, 403 for insufficient action scope, 404 for invisible resources, 409 for changed quote/stock or key reuse, 410 for expired quote, 422 for invalid constraints, 429 with retry guidance for quota and 503 for dependency failure. Publish DTOs and examples through OpenAPI/Swagger when implementing the routes.
+Require an idempotency key for quote, approval, order, mandate creation and future payment, reservation and refund commands. Apply the scope/digest rules in the system design. Reject unknown write fields. Spring Validation checks shape, then the application validates ownership and domain rules. Return problem details with HTTP status, stable code and trace ID. Use 400 for malformed input, 401 for invalid identity, 403 for insufficient action scope, 404 for invisible resources, 409 for changed quote/stock or key reuse, 410 for expired quote, 422 for invalid constraints, 429 with retry guidance for quota and 503 for dependency failure. Publish DTOs and examples through OpenAPI/Swagger when implementing the routes.
 
 ## Discovery implementation sequence
 

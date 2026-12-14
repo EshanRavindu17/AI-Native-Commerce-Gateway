@@ -102,7 +102,7 @@ public class CatalogSearch {
         return search(jwt,filters).candidates();
     }
 
-    private UUID verifiedTenant(Jwt jwt) {
+    UUID verifiedTenant(Jwt jwt) {
         Object claim = jwt.getClaims().get("tenant_id");
         if (!(claim instanceof String id) || jwt.getSubject() == null || jwt.getExpiresAt() == null) {
             throw new AccessDeniedException("Missing catalog identity");

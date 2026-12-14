@@ -51,7 +51,7 @@ export async function login() {
   const verifier = oidc.randomPKCECodeVerifier()
   const nonce = oidc.randomNonce()
   const state = oidc.randomState()
-  const url = oidc.buildAuthorizationUrl(config, { response_type: 'code', scope: 'openid catalog.read',
+  const url = oidc.buildAuthorizationUrl(config, { response_type: 'code', scope: 'openid catalog.read cart.write',
     redirect_uri: origin() + '/auth/callback', code_challenge_method: 'S256',
     code_challenge: await oidc.calculatePKCECodeChallenge(verifier), state, nonce })
   await save({ kind: 'login', state, nonce, verifier, expires: Date.now() + 300000 })

@@ -30,7 +30,7 @@ http.createServer(async(req,res)=>{
    const q=new URLSearchParams(body), saved=pending.get(q.get('code'));pending.delete(q.get('code'))
    if(!saved||createHash('sha256').update(q.get('code_verifier')??'').digest('base64url')!==saved.get('code_challenge')) return out({error:'invalid_grant'},400)
    return out({token_type:'Bearer',expires_in:300,id_token:jwt({aud:client,nonce:saved.get('nonce')}),
-     access_token:jwt({aud:'catalog',scope:'catalog.read',tenant_id:'00000000-0000-0000-0000-000000000003'})})
+     access_token:jwt({aud:'catalog',scope:'catalog.read cart.write',tenant_id:'00000000-0000-0000-0000-000000000003'})})
  }
  if(url.pathname==='/responses'){
    const request=JSON.parse(body),name=request.tools[0].name

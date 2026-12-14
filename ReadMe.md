@@ -24,7 +24,7 @@ The test rolls back its two synthetic merchants. Both own the same SKU. The read
 
 ## Running authenticated catalog search
 
-Apply migrations through V2. Provision an unprivileged PostgreSQL login inheriting only `commerce_catalog_reader`, then register the shopper's exact OIDC issuer, subject and merchant UUID in `commerce.catalog_membership` as the migration owner. Deleting that membership revokes access on subsequent requests.
+Apply migrations through V5. Provision an unprivileged PostgreSQL login inheriting `commerce_catalog_reader` and `commerce_cart_editor`, then register the shopper's exact OIDC issuer, subject and merchant UUID in `commerce.catalog_membership` as the migration owner. Deleting that membership revokes access and removes its cart.
 
 Set `CATALOG_DATABASE_URL` (JDBC URL), `CATALOG_DATABASE_USER`, `CATALOG_DATABASE_PASSWORD`, `CATALOG_ISSUER` and `CATALOG_AUDIENCE`. Run `mvn -f services/commerce/pom.xml spring-boot:run` on Java 17. The issuer must supply signing keys through discovery. Use a bearer access token with the configured audience, expiry, subject, signed `tenant_id` and `catalog.read` scope.
 
@@ -39,6 +39,7 @@ The service checks live membership, sets the merchant context and searches in on
 Run `mvn -f services/commerce/pom.xml verify` for unit tests and packaging. The catalog CI workflow also runs HTTP integration tests with real PostgreSQL and a test JWT decoder. Merchant data rights, refresh cadence and live identity-provider configuration remain pilot dependencies.
 
 ## Importing a merchant snapshot
+
 
 Apply migrations through V3. The offline Java command accepts a complete JSON snapshot for one existing tenant. Give the trusted operator a separate login inheriting `commerce_catalog_importer`. That role can refresh every merchant. Keep it restricted to platform operations. Set `CATALOG_DATABASE_URL`, `CATALOG_IMPORT_USER` and `CATALOG_IMPORT_PASSWORD` in the operator environment.
 

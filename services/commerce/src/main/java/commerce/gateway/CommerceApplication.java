@@ -21,6 +21,7 @@ public class CommerceApplication {
                 .csrf(csrf -> csrf.disable()) // API accepts bearer credentials only.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/v1/products/search", "/v1/discovery").hasAuthority("SCOPE_catalog.read")
+                        .requestMatchers("/v1/carts", "/v1/carts/**").hasAuthority("SCOPE_cart.write")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();

@@ -10,5 +10,5 @@ INSERT INTO commerce.variant (tenant_id,id,product_id,sku,price_minor,currency,a
 SELECT tenant_id,id,id,'KEY-'||right(title,1),1600000 + right(title,1)::integer * 100000,'LKR',
        '{"switch":"tactile","use":"programming"}',now(),now()+interval '1 hour'
 FROM commerce.product WHERE tenant_id='00000000-0000-0000-0000-000000000003';
-INSERT INTO commerce.inventory SELECT tenant_id,id,1,0 FROM commerce.variant
+INSERT INTO commerce.inventory SELECT tenant_id,id,3,0 FROM commerce.variant
 WHERE tenant_id='00000000-0000-0000-0000-000000000003';

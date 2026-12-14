@@ -2,10 +2,9 @@
 import { useState, type FormEvent } from 'react'
 import { Button } from '../components/ui/button'
 type Filters = {category:string|null; query:string; currency:string; maxPriceMinor:number|null; priceComparator:'lt'|'lte'|null; preferredAttributes:string[]}
-type Product = {variantId:string;title:string;merchantUrl:string;price:{currency:string;amountMinor:number};sourceUpdatedAt:string}
+import {CartPanel,Comparison,money,useCart,type Product} from './selection'
 type Card = {product:Product;reason:{attribute:string;value:string}|null}
 type Result = {status:string;filters:Filters|null;cards:Card[];traceId?:string}
-const money = (amount:number) => new Intl.NumberFormat('en-LK',{style:'currency',currency:'LKR'}).format(amount/100)
 export default function Shopper({signedIn}:{signedIn:boolean}) {
   const [message,setMessage]=useState('')
   const [manual,setManual]=useState(false)
@@ -13,10 +12,12 @@ export default function Shopper({signedIn}:{signedIn:boolean}) {
   const [result,setResult]=useState<Result|null>(null)
   const [pending,setPending]=useState(false)
   const [error,setError]=useState('')
+  const [selected,setSelected]=useState<string[]>([])
+  const cartState=useCart(signedIn)
   async function submit(e:FormEvent) {
     e.preventDefault()
     if (pending) return
-    setPending(true); setError(''); setResult(null)
+    setPending(true); setError(''); setResult(null); setSelected([])
     const filters:Filters={query:message,category:null,currency:'LKR',preferredAttributes:[],
       maxPriceMinor:budget ? Math.round(Number(budget)*100):null,priceComparator:budget?'lte':null}
     try {
@@ -51,6 +52,12 @@ export default function Shopper({signedIn}:{signedIn:boolean}) {
         <h3>{p.title}</h3><strong>{money(p.price.amountMinor)}</strong>{reason&&<p>{reason.attribute}: {reason.value}</p>}
         <small>Catalog updated {new Date(p.sourceUpdatedAt).toLocaleDateString('en-GB',{timeZone:'UTC'})}</small>
         {/^https:\/\//i.test(p.merchantUrl)&&<a href={p.merchantUrl} rel="noreferrer">View merchant listing</a>}
+        <label><input type="checkbox" checked={selected.includes(p.variantId)}
+          disabled={selected.length>=3&&!selected.includes(p.variantId)}
+          onChange={e=>setSelected(e.target.checked?[...selected,p.variantId]:selected.filter(id=>id!==p.variantId))}/> Compare {p.title}</label>
+        <Button disabled={!cartState.cart||cartState.busy} onClick={()=>cartState.change(p.variantId,
+          (cartState.cart?.items.find(i=>i.variantId===p.variantId)?.quantity??0)+1)}>Add to cart</Button>
       </article>)}</div></>}
-    </section></main></>
+    </section><Comparison products={(result?.cards??[]).map(c=>c.product).filter(p=>selected.includes(p.variantId))}/>
+    {signedIn&&<CartPanel state={cartState}/>}</main></>
 }

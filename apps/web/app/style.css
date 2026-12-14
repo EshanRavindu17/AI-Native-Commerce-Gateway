@@ -10,3 +10,8 @@ label{display:block;font-weight:600}textarea,input{display:block;width:100%;padd
 section{margin-top:1.5rem}.chips{padding:0}.chips li{border:1px solid #b6cec4;border-radius:1rem;padding:.2rem .75rem;background:#e5f1ec}
 h2{font-size:1.5rem;margin:1.5rem 0 1rem}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem}
 article{display:flex;flex-direction:column;gap:.75rem}article h3{font-size:1.2rem;font-weight:650}article small{color:#51655e}a{text-decoration:underline;color:#145345}:focus-visible{outline:3px solid #1264c3;outline-offset:3px}
+
+article input[type=checkbox]{display:inline-block;width:auto;margin:0 .3rem 0 0}
+.comparison{overflow-x:auto}.comparison table{width:100%;border-collapse:collapse;background:white}
+.comparison th,.comparison td{padding:.75rem;text-align:left;border:1px solid #c5d8d0}
+.cart-line{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.75rem 0;border-bottom:1px solid #c5d8d0}
